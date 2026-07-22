@@ -1,3 +1,7 @@
+<img width="1352" height="768" alt="Screenshot 2026-07-22 at 1 51 51 PM" src="https://github.com/user-attachments/assets/837f198b-7301-4ec1-a63d-3be5bf274a77" />
+<img width="1349" height="748" alt="Screenshot 2026-07-22 at 1 52 19 PM" src="https://github.com/user-attachments/assets/8cf348c7-0bcf-4a78-9dc6-ebbbb717382a" />
+<img width="1352" height="759" alt="Screenshot 2026-07-22 at 1 51 20 PM" src="https://github.com/user-attachments/assets/fd20242d-f8a1-4d99-ad83-04bdb18ce999" />
+
 # Scoreline
 
 Scoreline turns a MIDI or MusicXML performance into a minimal, animated piano visualization you can watch or export as a video. Everything runs in the browser, and imported music never leaves your machine.
