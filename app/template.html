@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="../" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#f1efe9" id="themeColor" />
+<title>scoreline</title>
+<link rel="stylesheet" href="app/styles/style.css" />
+</head>
+<body class="bright booting">
+
+<div id="engravingViewport" aria-label="Engraved MusicXML score" hidden><div id="engraving"></div></div>
+<canvas id="stage" aria-label="Animated musical score"></canvas>
+<div class="pedal-aura" aria-hidden="true"></div>
+
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite" aria-busy="true" hidden>
+  <div class="loading-card">
+    <div class="loading-circle" aria-hidden="true"></div>
+    <div class="loading-copy"><span id="loadingStage">Opening score</span><small id="loadingPercent">0%</small></div>
+    <div class="loading-progress" id="loadingProgress" role="progressbar" aria-label="Score loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+  </div>
+</div>
+
+<header class="chrome" aria-label="Application controls">
+  <div class="brand" aria-label="scoreline">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>scoreline</span>
+  </div>
+  <div class="titleblock">
+    <div class="track-kicker" id="trackKicker">now playing</div>
+    <div class="track-title" id="trackTitle">Preparing the score</div>
+  </div>
+  <div class="tools">
+    <div class="view-switch" role="group" aria-label="Visual mode">
+      <button type="button" id="btnMidiMode" class="active" aria-pressed="true">MIDI</button>
+      <button type="button" id="btnScoreMode" aria-pressed="false" disabled data-i18n="score">Score</button>
+    </div>
+    <div class="palette-picker">
+      <button class="tool-chip palette-button" id="btnPalette" title="Choose note colors" aria-label="Choose note colors" aria-haspopup="listbox" aria-expanded="false">
+        <span><i></i><i></i></span>
+        <strong data-i18n="colors">Colors</strong>
+      </button>
+      <div class="palette-menu" id="paletteMenu" role="listbox" aria-label="Note palettes" hidden>
+        <div class="palette-column">
+          <div class="palette-group">
+            <div class="palette-category" role="presentation" data-palette-category="essential">Essential</div>
+            <button type="button" role="option" data-palette="mono"><i><b></b><b></b></i><span>Monochrome</span></button>
+            <button type="button" role="option" data-palette="porcelain"><i><b></b><b></b></i><span>Porcelain &amp; slate</span></button>
+          </div>
+          <div class="palette-group">
+            <div class="palette-category" role="presentation" data-palette-category="contrast">Contrast</div>
+            <button type="button" role="option" data-palette="duet"><i><b></b><b></b></i><span>Amber &amp; ice</span></button>
+            <button type="button" role="option" data-palette="signal"><i><b></b><b></b></i><span>Signal yellow &amp; blue</span></button>
+            <button type="button" role="option" data-palette="crimson"><i><b></b><b></b></i><span>Crimson &amp; glacier</span></button>
+            <button type="button" role="option" data-palette="marine"><i><b></b><b></b></i><span>Marine &amp; tangerine</span></button>
+          </div>
+          <div class="palette-group">
+            <div class="palette-category" role="presentation" data-palette-category="botanical">Botanical</div>
+            <button type="button" role="option" data-palette="orchid"><i><b></b><b></b></i><span>Orchid &amp; mint</span></button>
+            <button type="button" role="option" data-palette="forest"><i><b></b><b></b></i><span>Fern &amp; ochre</span></button>
+            <button type="button" role="option" data-palette="verdigris"><i><b></b><b></b></i><span>Verdigris &amp; brass</span></button>
+            <button type="button" role="option" data-palette="lagoon"><i><b></b><b></b></i><span>Lagoon &amp; cobalt</span></button>
+          </div>
+        </div>
+        <div class="palette-column palette-column-right">
+          <div class="palette-group">
+            <div class="palette-category" role="presentation" data-palette-category="warm">Warm</div>
+            <button type="button" role="option" data-palette="ember"><i><b></b><b></b></i><span>Rose &amp; gold</span></button>
+            <button type="button" role="option" data-palette="solstice"><i><b></b><b></b></i><span>Sunset &amp; vermilion</span></button>
+            <button type="button" role="option" data-palette="sakura"><i><b></b><b></b></i><span>Sakura &amp; lilac</span></button>
+          </div>
+          <div class="palette-group">
+            <div class="palette-category" role="presentation" data-palette-category="electric">Electric</div>
+            <button type="button" role="option" data-palette="nocturne"><i><b></b><b></b></i><span>Cyan &amp; coral</span></button>
+            <button type="button" role="option" data-palette="ultraviolet"><i><b></b><b></b></i><span>Violet &amp; magenta</span></button>
+            <button type="button" role="option" data-palette="aurora"><i><b></b><b></b></i><span>Aurora &amp; amethyst</span></button>
+            <button type="button" role="option" data-palette="cobalt"><i><b></b><b></b></i><span>Cobalt &amp; ivory</span></button>
+            <button type="button" role="option" data-palette="lime"><i><b></b><b></b></i><span>Lime &amp; violet</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="tool-chip compact" id="btnTheme" title="Switch bright or dark appearance" aria-label="Switch to dark mode" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>
+      <span id="themeLabel">Bright</span>
+    </button>
+    <button class="tool-chip" id="btnExport" title="Export video" aria-label="Export video" aria-controls="panelExport" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><rect x="4" y="6" width="12" height="12" rx="2"/><path d="m16 10 4-2v8l-4-2z"/></svg>
+      <span data-i18n="export">Export</span>
+    </button>
+    <button class="tool-chip" id="btnOpen" title="Open MIDI or MusicXML score" aria-label="Open score file">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+      <span data-i18n="open">Open</span>
+    </button>
+    <button class="tool-chip compact" id="btnInfo" title="Guide and keyboard shortcuts" aria-label="Guide and keyboard shortcuts" aria-controls="panelInfo" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/></svg>
+      <span data-i18n="guide">Guide</span>
+    </button>
+    <button class="tool-chip compact" id="btnSettings" title="Controls" aria-label="Controls" aria-controls="panelSettings" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg>
+      <span data-i18n="controls">Controls</span>
+    </button>
+  </div>
+</header>
+
+<footer class="transport" aria-label="Playback controls">
+  <div class="scrub" id="scrub" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div class="scrub-track"></div>
+    <div class="scrub-fill" id="scrubFill"></div>
+    <div class="scrub-knob" id="scrubKnob"></div>
+  </div>
+  <div class="transport-row">
+    <div class="timecode"><span id="timeNow">0:00</span><em data-i18n="elapsed">elapsed</em></div>
+    <button class="play" id="btnPlay" aria-label="Play">
+      <svg class="ico-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="ico-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></svg>
+    </button>
+    <div class="tempo"><span id="bpmValue">—</span><em>bpm</em><small class="pedal-indicator" id="pedalIndicator" data-i18n="pedal">pedal</small></div>
+    <div class="timecode timecode-end"><span id="timeTotal">0:00</span><em data-i18n="duration">duration</em></div>
+  </div>
+</footer>
+
+<div class="panel" id="panelSettings" hidden>
+  <div class="settings-title">
+    <span data-i18n="controls">Controls</span>
+    <div class="settings-actions">
+      <button type="button" id="btnSettingsReset" data-i18n="restoreDefaults">Restore defaults</button>
+      <span class="settings-space" role="group" aria-label="Panel spacing"><button type="button" id="btnSettingsTighter" aria-label="Reduce empty space">−</button><i data-i18n="spacing">spacing</i><button type="button" id="btnSettingsLooser" aria-label="Increase empty space">+</button></span>
+    </div>
+    <button type="button" class="panel-close" data-close-panel aria-label="Close controls">×</button>
+  </div>
+  <div class="settings-grid">
+    <section class="settings-section">
+      <button type="button" class="panel-heading settings-fold" aria-expanded="true"><span data-i18n="soundTempo">Sound &amp; tempo</span><i>−</i></button>
+      <label class="row"><span><i data-i18n="tempo">tempo</i><em id="valTempo">— bpm</em></span><input type="range" id="ctlTempo" min="20" max="240" step="1" value="120" /></label>
+      <label class="row"><span><i data-i18n="volume">volume</i><em id="valVolume">78%</em></span><input type="range" id="ctlVolume" min="0" max="100" step="1" value="78" /></label>
+      <label class="row"><span><i data-i18n="tone">tone</i><em id="valTone">58%</em></span><input type="range" id="ctlTone" min="0" max="100" step="1" value="58" /></label>
+      <label class="row"><span><i data-i18n="room">room</i><em id="valRoom">18%</em></span><input type="range" id="ctlRoom" min="0" max="50" step="1" value="18" /></label>
+    </section>
+
+    <section class="settings-section">
+      <button type="button" class="panel-heading settings-fold" aria-expanded="true"><span data-i18n="display">Display</span><i>−</i></button>
+      <label class="row select-row language-row"><span data-i18n="language">language</span><select id="ctlLanguage"><option value="en">English</option><option value="zh">简体中文</option></select></label>
+      <label class="row select-row score-only"><span data-i18n="scoreColoring">playing-note colors</span><select id="ctlScoreColor"><option value="clef" data-i18n="twoClefs">two clefs only</option><option value="voice" data-i18n="byVoice">by rhythmic voice</option></select></label>
+      <label class="row"><span><i data-i18n="pedalAtmosphere">pedal atmosphere</i><em id="valPedal">150%</em></span><input type="range" id="ctlPedal" min="0" max="200" step="5" value="150" /></label>
+      <label class="row toggle"><span data-i18n="immersiveTimeline">timeline in immersive</span><input type="checkbox" id="ctlTimeline" /></label>
+      <label class="row midi-only"><span><i data-i18n="luminosity">luminosity</i><em id="valGlow">85%</em></span><input type="range" id="ctlGlow" min="0" max="200" step="5" value="85" /></label>
+      <label class="row midi-only"><span><i data-i18n="afterimage">afterimage</i><em id="valFade">2.8s</em></span><input type="range" id="ctlFade" min="0.3" max="8" step="0.1" value="2.8" /></label>
+    </section>
+
+    <section class="settings-section">
+      <button type="button" class="panel-heading settings-fold" aria-expanded="true"><span data-i18n="framing">Framing</span><i>−</i></button>
+      <label class="row toggle"><span data-i18n="autoFrame">frame notes automatically</span><input type="checkbox" id="ctlAutoFrame" checked /></label>
+      <p class="control-hint" data-i18n="autoFrameHint">Adapts the view to note density.</p>
+      <div class="toggle-pair midi-only">
+        <label class="row toggle"><span data-i18n="fullStaff">full staff</span><input type="checkbox" id="ctlStaff" checked /></label>
+        <label class="row toggle"><span data-i18n="clefs">clefs</span><input type="checkbox" id="ctlClefs" checked /></label>
+      </div>
+      <label class="row select-row midi-only"><span data-i18n="playheadBrush">playhead marker</span><select id="ctlPlayheadBrush"><option value="clefs" data-i18n="brushClefs">clef symbols</option><option value="line" data-i18n="brushLine">fine line</option><option value="ribbon" data-i18n="brushRibbon">resonance ribbon</option></select></label>
+      <label class="row select-row midi-only"><span data-i18n="staffFormation">staff formation</span><select id="ctlFlow"><option value="curved" data-i18n="curvedOrbit">curved orbit</option><option value="mirrored" data-i18n="mirroredCurves">mirrored curves · treble ∪ / bass ∩</option><option value="horizontal" data-i18n="horizontalScroll" selected>horizontal scroll</option></select></label>
+      <label class="row midi-only"><span><i data-i18n="horizontalZoom">horizontal zoom</i><em id="valWindow">4.5s</em></span><input type="range" id="ctlWindow" min="1.5" max="12" step="0.5" value="4.5" /></label>
+      <div class="row manual-frame"><span><i data-i18n="manualZoom">manual zoom</i><em id="valZoom">100%</em></span><div class="zoom-control"><button type="button" id="btnZoomOut" aria-label="Zoom out">−</button><input type="range" id="ctlZoom" min="45" max="150" step="5" value="100" aria-label="Manual score zoom" /><button type="button" id="btnZoomIn" aria-label="Zoom in">+</button></div></div>
+      <label class="row midi-only"><span><i data-i18n="staveSpread">stave spread</i><em id="valSpread">0.75</em></span><input type="range" id="ctlSpread" min="0" max="5" step="0.25" value="0.75" /></label>
+      <label class="row midi-only"><span><i data-i18n="playhead">playhead</i><em id="valHead">50%</em></span><input type="range" id="ctlHead" min="20" max="80" step="1" value="50" /></label>
+      <label class="row midi-only"><span><i data-i18n="noteSize">note size</i><em id="valSize">1.00×</em></span><input type="range" id="ctlSize" min="0.5" max="2" step="0.05" value="1" /></label>
+      <label class="row midi-only"><span><i data-i18n="playedEnlargement">played enlargement</i><em id="valPlayedSize">1.35×</em></span><input type="range" id="ctlPlayedSize" min="1" max="2.5" step="0.05" value="1.35" /></label>
+      <div class="row camera-row"><span><i data-i18n="verticalOffset">vertical offset</i><em id="valCamera">0px</em></span><div class="camera-control"><input type="range" id="ctlCamera" min="-180" max="180" step="4" value="0" aria-label="Vertical offset" /><button type="button" id="btnCameraReset" data-i18n="center">center</button></div></div>
+    </section>
+  </div>
+</div>
+
+<div class="panel panel-copy" id="panelInfo" hidden>
+  <div class="panel-heading"><span data-i18n="guideScore">Guide &amp; score</span><button type="button" class="panel-close" data-close-panel aria-label="Close guide">×</button></div>
+  <p class="lead" data-i18n="guideLead">MIDI and complete MusicXML score support.</p>
+  <div class="panel-subheading" data-i18n="shortcuts">Keyboard shortcuts</div>
+  <div class="shortcuts"><span>space</span><em data-i18n="playPause">play / pause</em><span>← →</span><em data-i18n="seekFive">seek five seconds</em><span>↑ ↓</span><em data-i18n="moveVertical">move view vertically</em><span>[ ]</span><em data-i18n="changeWindow">change time window</em><span>+ −</span><em data-i18n="manualZoom">manual zoom</em><span>?</span><em data-i18n="openGuide">open this guide</em></div>
+  <div class="panel-subheading score-details" data-i18n="currentScore">Current score</div>
+  <dl class="info">
+    <dt data-i18n="track">track</dt><dd id="infTrack">—</dd>
+    <dt data-i18n="format">format</dt><dd id="infFormat">—</dd>
+    <dt data-i18n="notes">notes</dt><dd id="infNotes">—</dd>
+    <dt data-i18n="pedalSpans">pedal spans</dt><dd id="infPedals">—</dd>
+    <dt data-i18n="length">length</dt><dd id="infLength">—</dd>
+    <dt data-i18n="writtenTempo">written tempo</dt><dd id="infTempo">—</dd>
+    <dt data-i18n="instrument">instrument</dt><dd id="engineNote">idle</dd>
+  </dl>
+  <details class="tempo-reference">
+    <summary data-i18n="tempoReference">Written tempo reference</summary>
+    <p data-i18n="tempoReferenceLead">Tempo words, metronome beat units, dots, and metric modulation determine structural score BPM.</p>
+    <table>
+      <thead><tr><th>Italiano</th><th>♩ BPM</th><th>Italiano</th><th>♩ BPM</th></tr></thead>
+      <tbody>
+        <tr><td>Larghissimo</td><td>20–24</td><td>Andante</td><td>73–86</td></tr>
+        <tr><td>Lentissimo</td><td>20–40</td><td>Andante moderato</td><td>80–96</td></tr>
+        <tr><td>Grave</td><td>25–44</td><td>Andante con moto</td><td>87–108</td></tr>
+        <tr><td>Largo</td><td>45–50</td><td>Andantino</td><td>87–92</td></tr>
+        <tr><td>Lento</td><td>51–54</td><td>Moderato</td><td>93–108</td></tr>
+        <tr><td>Larghetto</td><td>55–69</td><td>Allegretto</td><td>109–119</td></tr>
+        <tr><td>Adagio</td><td>55–65</td><td>Allegro moderato</td><td>112–132</td></tr>
+        <tr><td>Adagietto</td><td>66–72</td><td>Allegro</td><td>120–156</td></tr>
+        <tr><td>Sostenuto</td><td>60–88</td><td>Allegro con brio</td><td>132–168</td></tr>
+        <tr><td>Comodo</td><td>76–100</td><td>Allegro assai</td><td>144–176</td></tr>
+        <tr><td>Tempo giusto</td><td>80–120</td><td>Vivace</td><td>157–176</td></tr>
+        <tr><td>Marcia moderato</td><td>83–100</td><td>Vivacissimo</td><td>172–188</td></tr>
+        <tr><td>Presto</td><td>177–200</td><td>Prestissimo</td><td>201–240</td></tr>
+      </tbody>
+    </table>
+  </details>
+  <p class="settings-hint" data-i18n="localHint">Drop MIDI, MusicXML, or compressed MXL anywhere. Files stay on this device.</p>
+  <p class="dim">Upright Piano KW · FreePats, CC0</p>
+</div>
+
+<div class="panel panel-export" id="panelExport" hidden>
+  <div class="panel-heading"><span data-i18n="exportTitle">Export video</span><button type="button" class="panel-close" data-close-panel aria-label="Close export">×</button></div>
+  <p class="lead" data-i18n="exportLead">Render the complete performance with studio audio and an uninterrupted immersive view.</p>
+  <fieldset class="export-layout">
+    <legend data-i18n="frame">Frame</legend>
+    <label><input type="radio" name="exportLayout" value="landscape" checked /><span><i class="frame-preview frame-landscape"><u></u></i><b data-i18n="landscape">Landscape</b><em>1920 × 1080</em><small data-i18n="youtube">YouTube and monitors</small></span></label>
+    <label><input type="radio" name="exportLayout" value="portrait" /><span><i class="frame-preview frame-portrait"><u></u></i><b data-i18n="portrait">Portrait</b><em>1080 × 1920</em><small data-i18n="stories">Stories and reels</small></span></label>
+  </fieldset>
+  <fieldset class="export-fps">
+    <legend data-i18n="frameRate">Frame rate</legend>
+    <label><input type="radio" name="exportFps" value="30" checked /><span><b>30 fps</b><small data-i18n="fasterRender">Faster render</small></span></label>
+    <label><input type="radio" name="exportFps" value="60" /><span><b>60 fps</b><small data-i18n="smootherMotion">Smoother motion</small></span></label>
+  </fieldset>
+  <div class="export-spec">
+    <span data-i18n="mode">Mode</span><em id="exportView">MIDI animation</em>
+    <span data-i18n="appearance">Appearance</span><em id="exportTheme">Bright</em>
+    <span data-i18n="noteColors">Note colors</span><em id="exportPalette">Monochrome</em>
+    <span data-i18n="tempo">Tempo</span><em id="exportTempo">— bpm</em>
+    <span data-i18n="frame">Frame</span><em id="exportFrame">1920 × 1080 · YouTube</em>
+    <span data-i18n="frameRate">Frame rate</span><em id="exportFps">30 fps</em>
+    <span data-i18n="duration">Duration</span><em id="exportLength">—</em>
+    <span data-i18n="encoding">Encoding</span><em id="exportFormat">MP4 · H.264/AAC · local</em>
+    <span data-i18n="saveTo">Save to</span><em id="exportDestination">Choose a parent folder</em>
+  </div>
+  <button class="action secondary folder-action" id="btnChooseExportFolder" data-i18n="chooseFolder">Choose export folder</button>
+  <button class="action" id="btnStartExport">Export MIDI performance</button>
+  <button class="action secondary" id="btnCancelExport" hidden data-i18n="cancelExport">Cancel export</button>
+  <div class="export-progress" id="exportProgress" hidden>
+    <span id="exportStatus" data-i18n="rendering">Rendering</span><em id="exportPercent">0%</em>
+    <i><b id="exportFill"></b></i>
+  </div>
+  <p class="dim">Frames, engraving, highlights, and piano audio are rendered separately on this device. Nothing is recorded, shared, or uploaded.</p>
+</div>
+
+<button type="button" class="recording-badge" id="recordingBadge" aria-label="Cancel video render" hidden><i></i><span id="recordingText">Rendering · 0%</span><b>Cancel</b></button>
+<div class="drop" id="dropHint"><span>Release to open score</span></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="fileInput" accept=".mid,.midi,.xml,.musicxml,.mxl,audio/midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden />
+
+<script src="assets/vendor/fflate.min.js"></script>
+<script src="assets/vendor/opensheetmusicdisplay.min.js"></script>
+<script type="module" src="app/scripts/main.js"></script>
+</body>
+</html>
